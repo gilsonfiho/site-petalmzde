@@ -3,15 +3,16 @@ import { useNavigate } from 'react-router-dom';
 import logo from '../../../assets/Logo.png';
 import { colors, gradients, shadows } from '../../styles/theme';
 import { fetchProducts, formatBRL, discountPercent } from '../../lib/catalog';
+import { useCarregar } from '../../lib/useCarregar';
+import { WA_NUMBER } from '../../lib/whatsapp';
+import ErroCatalogo from '../../components/ErroCatalogo';
 
-const WA_NUMBER = '5585920057498';
 const WA_MSG = encodeURIComponent('Olá! Vim pelo site e gostaria de saber mais sobre os arranjos 🌸');
 
 const Produtos = () => {
   const navigate = useNavigate();
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { dados: products, carregando, erro, tentarDeNovo } = useCarregar(fetchProducts);
 
   useEffect(() => {
     const onResize = () => setIsMobile(window.innerWidth < 768);
@@ -19,15 +20,8 @@ const Produtos = () => {
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  useEffect(() => {
-    fetchProducts()
-      .then(setProducts)
-      .catch((e) => console.error('Erro ao carregar produtos:', e))
-      .finally(() => setLoading(false));
-  }, []);
-
   return (
-    <div style={{ minHeight: '100vh', background: colors.lavender[50], overflowX: 'hidden', fontFamily: '"Inter", sans-serif' }}>
+    <div style={{ minHeight: '100vh', background: colors.lavender[50], overflowX: 'clip', fontFamily: '"Inter", sans-serif' }}>
 
       {/* HEADER */}
       <header style={{
@@ -121,8 +115,10 @@ const Produtos = () => {
         width: '100%',
         boxSizing: 'border-box',
       }}>
-        {loading ? (
+        {carregando ? (
           <p style={{ textAlign: 'center', color: colors.purple[400], padding: '40px 0' }}>Carregando produtos…</p>
+        ) : erro ? (
+          <ErroCatalogo onTentarDeNovo={tentarDeNovo} />
         ) : products.length === 0 ? (
           <p style={{ textAlign: 'center', color: colors.gray[500], padding: '40px 0' }}>Nenhum produto disponível no momento.</p>
         ) : (
@@ -161,6 +157,8 @@ const Produtos = () => {
                   <img
                     src={image}
                     alt={name}
+                    loading="lazy"
+                    decoding="async"
                     style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', transition: 'transform 0.4s' }}
                   />
                   {off > 0 && (
