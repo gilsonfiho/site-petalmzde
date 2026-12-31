@@ -4,6 +4,30 @@ Todas as mudanças relevantes do projeto **petalmzde**.
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/);
 versionamento inspirado em [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.10.0] - 2026-12-31
+### Adicionado
+- Animação 3D do buquê Lírios Azuis na página inicial, depois do Monte seu Buquê.
+- Monte seu Buquê: a mesma flor pode ter várias cores, com a quantidade de cada uma no resumo e no pedido.
+- Checagem automática de lint e build nos PRs para `develop` e `main`.
+### Alterado
+- O pedido só é liberado com todas as flores do tamanho e com as cores escolhidas; a tela mostra o que falta.
+- Site mais leve: painel admin em arquivo separado, fotos comprimidas e carregadas sob demanda.
+- Fotos enviadas pelo admin são reduzidas antes do upload.
+- Dependências atualizadas.
+### Corrigido
+- O preço não muda mais ao salvar um buquê sem alterar o preço ou a promoção.
+- Falhas ao carregar o catálogo mostram um aviso com "Tentar de novo".
+- O painel admin mostra os erros de carregamento, edição e exclusão.
+- O cabeçalho e o resumo do pedido acompanham a rolagem.
+
+## [0.9.0] - 2026-11-24
+### Adicionado
+- **Tamanhos** no Monte seu Buquê, com preço, quantidade de flores e limite de ornamentações por tamanho.
+- Preço nos adicionais e total do pedido no resumo e na mensagem do WhatsApp.
+- Aba **Valores / Tamanhos** no painel admin.
+### Alterado
+- Ornamentações separadas das flores, em uma seção própria.
+
 ## [0.8.0] - 2026-10-20
 ### Adicionado
 - **Backend com Supabase**: catálogo de buquês e itens do "Monte seu Buquê" agora vêm do banco de dados.

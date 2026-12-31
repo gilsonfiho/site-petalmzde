@@ -5,8 +5,10 @@ import {
   fetchAllProducts, saveProduct, deleteProduct,
   fetchAllItems, saveItem, deleteItem,
   fetchAllSizes, saveSize, deleteSize,
-  uploadImage, formatBRL, discountPercent,
-} from '../../lib/catalog';
+  uploadImage,
+} from '../../lib/catalogAdmin';
+import { formatBRL, discountPercent } from '../../lib/catalog';
+import { toFormProduct, calcularPrecos } from '../../lib/preco';
 import { colors, gradients } from '../../styles/theme';
 
 /* ──────────────────────────────────────────────── */
@@ -50,24 +52,12 @@ const Login = () => {
 /* ──────────────────────────────────────────────── */
 const emptyProduct = { name: '', image: '', price: '', promo: 0, sortOrder: 0, active: true };
 
-const toFormProduct = (p) => ({
-  id: p.id,
-  name: p.name,
-  image: p.image || '',
-  price: p.oldPrice || p.price, // preço original
-  promo: p.oldPrice ? discountPercent(p.price, p.oldPrice) : 0,
-  sortOrder: p.sortOrder || 0,
-  active: p.active,
-});
-
 const ProductForm = ({ initial, onSaved, onCancel }) => {
   const [form, setForm] = useState(initial || emptyProduct);
   const [enviando, setEnviando] = useState(false);
   const [salvando, setSalvando] = useState(false);
 
-  const base = Number(form.price) || 0;
-  const promo = Number(form.promo) || 0;
-  const precoFinal = promo > 0 ? +(base * (1 - promo / 100)).toFixed(2) : base;
+  const { price: precoFinal, oldPrice: precoOriginal } = calcularPrecos(form);
 
   const onFile = async (e) => {
     const file = e.target.files?.[0];
@@ -92,7 +82,7 @@ const ProductForm = ({ initial, onSaved, onCancel }) => {
         name: form.name,
         image: form.image,
         price: precoFinal,
-        oldPrice: promo > 0 ? base : null,
+        oldPrice: precoOriginal,
         sortOrder: Number(form.sortOrder) || 0,
         active: form.active,
       });
@@ -127,9 +117,9 @@ const ProductForm = ({ initial, onSaved, onCancel }) => {
         </div>
       </div>
       <p style={{ fontSize: '13px', color: colors.purple[600], margin: '0 0 12px' }}>
-        {promo > 0
-          ? <>Preço final: <b>{formatBRL(precoFinal)}</b> &nbsp;<span style={{ textDecoration: 'line-through', color: colors.gray[400] }}>{formatBRL(base)}</span> &nbsp;({promo}% OFF)</>
-          : <>Sem promoção · Preço: <b>{formatBRL(base)}</b></>}
+        {precoOriginal
+          ? <>Preço final: <b>{formatBRL(precoFinal)}</b> &nbsp;<span style={{ textDecoration: 'line-through', color: colors.gray[400] }}>{formatBRL(precoOriginal)}</span> &nbsp;({discountPercent(precoFinal, precoOriginal)}% OFF)</>
+          : <>Sem promoção · Preço: <b>{formatBRL(precoFinal)}</b></>}
       </p>
 
       <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
@@ -338,16 +328,20 @@ const Dashboard = ({ session }) => {
   const [tamanhos, setTamanhos] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [editando, setEditando] = useState(null); // {tipo, data} ou null
+  const [falhaCarga, setFalhaCarga] = useState(false);
+  const [erroExclusao, setErroExclusao] = useState('');
 
   const recarregar = async () => {
     setCarregando(true);
+    setFalhaCarga(false);
     try {
       const [p, i, s] = await Promise.all([fetchAllProducts(), fetchAllItems(), fetchAllSizes()]);
       setProdutos(p);
       setItens(i);
       setTamanhos(s);
     } catch (e) {
-      console.error(e);
+      console.error('Erro ao carregar as listas:', e);
+      setFalhaCarga(true);
     } finally {
       setCarregando(false);
     }
@@ -357,25 +351,25 @@ const Dashboard = ({ session }) => {
 
   const sair = async () => { await supabase.auth.signOut(); };
 
-  const excluirProduto = async (p) => {
-    if (!confirm(`Excluir "${p.name}"?`)) return;
-    await deleteProduct(p.id);
+  const excluir = async (nome, apagar) => {
+    if (!confirm(`Excluir ${nome}?`)) return;
+    setErroExclusao('');
+    try {
+      await apagar();
+    } catch (e) {
+      setErroExclusao(`Não foi possível excluir ${nome}: ${e.message}`);
+      return;
+    }
     recarregar();
   };
-  const excluirItem = async (i) => {
-    if (!confirm(`Excluir "${i.name}"?`)) return;
-    await deleteItem(i.id);
-    recarregar();
-  };
-  const excluirTamanho = async (s) => {
-    if (!confirm(`Excluir o tamanho "${s.flowers} flores"?`)) return;
-    await deleteSize(s.id);
-    recarregar();
-  };
+  const excluirProduto = (p) => excluir(`"${p.name}"`, () => deleteProduct(p.id));
+  const excluirItem = (i) => excluir(`"${i.name}"`, () => deleteItem(i.id));
+  const excluirTamanho = (s) => excluir(`o tamanho "${s.flowers} flores"`, () => deleteSize(s.id));
 
   const novoLabel = { buques: 'Novo buquê', monte: 'Novo item', valores: 'Novo tamanho' };
   const novoTipo = { buques: 'produto', monte: 'item', valores: 'tamanho' };
 
+  const trocarAba = (nova) => { setAba(nova); setEditando(null); setErroExclusao(''); };
   const fecharForm = () => setEditando(null);
   const aposSalvar = () => { setEditando(null); recarregar(); };
 
@@ -396,10 +390,17 @@ const Dashboard = ({ session }) => {
       <div style={{ maxWidth: '1000px', margin: '0 auto', padding: '24px 20px 60px' }}>
         {/* Abas */}
         <div style={{ display: 'flex', gap: '8px', marginBottom: '20px', flexWrap: 'wrap' }}>
-          <button onClick={() => { setAba('buques'); setEditando(null); }} style={aba === 'buques' ? tabActive : tabInactive}>Buquês ({produtos.length})</button>
-          <button onClick={() => { setAba('monte'); setEditando(null); }} style={aba === 'monte' ? tabActive : tabInactive}>Monte seu Buquê ({itens.length})</button>
-          <button onClick={() => { setAba('valores'); setEditando(null); }} style={aba === 'valores' ? tabActive : tabInactive}>Valores / Tamanhos ({tamanhos.length})</button>
+          <button onClick={() => trocarAba('buques')} style={aba === 'buques' ? tabActive : tabInactive}>Buquês ({produtos.length})</button>
+          <button onClick={() => trocarAba('monte')} style={aba === 'monte' ? tabActive : tabInactive}>Monte seu Buquê ({itens.length})</button>
+          <button onClick={() => trocarAba('valores')} style={aba === 'valores' ? tabActive : tabInactive}>Valores / Tamanhos ({tamanhos.length})</button>
         </div>
+
+        {erroExclusao && (
+          <div role="alert" style={avisoErro}>
+            <span style={{ flex: 1 }}>{erroExclusao}</span>
+            <button onClick={() => setErroExclusao('')} style={btnSmall}>Fechar</button>
+          </div>
+        )}
 
         {editando ? (
           editando.tipo === 'produto'
@@ -418,11 +419,16 @@ const Dashboard = ({ session }) => {
 
             {carregando ? (
               <p style={{ color: colors.purple[400] }}>Carregando…</p>
+            ) : falhaCarga ? (
+              <div role="alert" style={avisoErro}>
+                <span style={{ flex: 1 }}>Não foi possível carregar as listas. Verifique sua conexão.</span>
+                <button onClick={recarregar} style={btnSmall}>Tentar de novo</button>
+              </div>
             ) : aba === 'buques' ? (
               <div style={{ display: 'grid', gap: '10px' }}>
                 {produtos.map(p => (
                   <div key={p.id} style={rowCard}>
-                    <img src={p.image} alt="" style={thumb} />
+                    <img src={p.image} alt="" loading="lazy" style={thumb} />
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <strong style={{ color: colors.gray[800], fontSize: '14px' }}>{p.name}</strong>
                       <div style={{ fontSize: '13px', color: colors.purple[600] }}>
@@ -441,7 +447,7 @@ const Dashboard = ({ session }) => {
               <div style={{ display: 'grid', gap: '10px' }}>
                 {itens.map(i => (
                   <div key={i.id} style={rowCard}>
-                    <img src={i.image} alt="" style={{ ...thumb, width: '48px', height: '48px' }} />
+                    <img src={i.image} alt="" loading="lazy" style={{ ...thumb, width: '48px', height: '48px' }} />
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <strong style={{ color: colors.gray[800], fontSize: '14px' }}>{i.name}</strong>
                       <div style={{ fontSize: '12px', color: colors.gray[500] }}>
@@ -510,6 +516,7 @@ const btnGhost = { background: colors.purple[100], color: colors.purple[700], bo
 const btnSmall = { background: colors.purple[100], color: colors.purple[700], border: 'none', fontWeight: 600, fontSize: '13px', padding: '7px 12px', borderRadius: '7px', cursor: 'pointer', fontFamily: 'inherit', flexShrink: 0 };
 const btnDanger = { background: '#FDE8E8', color: '#D32F2F', border: 'none', fontWeight: 600, fontSize: '13px', padding: '7px 12px', borderRadius: '7px', cursor: 'pointer', fontFamily: 'inherit', flexShrink: 0 };
 const cardForm = { background: 'white', borderRadius: '14px', padding: '24px', boxShadow: '0 4px 20px rgba(91,61,143,0.10)', maxWidth: '520px' };
+const avisoErro = { display: 'flex', alignItems: 'center', gap: '12px', background: '#FDE8E8', color: '#B3261E', borderRadius: '12px', padding: '12px 14px', marginBottom: '18px', fontSize: '14px', lineHeight: 1.5 };
 const rowCard = { display: 'flex', alignItems: 'center', gap: '12px', background: 'white', borderRadius: '12px', padding: '10px 14px', boxShadow: '0 2px 10px rgba(91,61,143,0.07)' };
 const thumb = { width: '54px', height: '72px', objectFit: 'cover', borderRadius: '8px', flexShrink: 0, background: colors.lavender[200] };
 const badgeOff = { display: 'inline-block', marginTop: '4px', fontSize: '11px', fontWeight: 700, color: '#9E9E9E', background: '#EEE', padding: '2px 8px', borderRadius: '6px' };
