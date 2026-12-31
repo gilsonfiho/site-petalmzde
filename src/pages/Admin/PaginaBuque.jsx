@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { saveProductPage, uploadImage } from '../../lib/catalogAdmin';
 import { linkDoBuque } from '../../lib/linkBuque';
 import { colors } from '../../styles/theme';
+import BotaoFoto from './BotaoFoto';
 import EditorOpcoes from './EditorOpcoes';
 import { paraFormulario, paraSalvar, problemaNasOpcoes } from './opcoes';
 import { avisoErro, btnDanger, btnGhost, btnPrimary, btnSmall, cardForm, inputStyle, labelStyle } from './estilos';
@@ -35,9 +36,7 @@ const Fotos = ({ fotos, onMudar, enviando, onEnviar }) => (
         </div>
       ))}
     </div>
-    <label style={labelStyle} htmlFor="novas-fotos">Adicionar fotos</label>
-    <input id="novas-fotos" type="file" accept="image/*" multiple disabled={enviando} onChange={onEnviar} style={{ fontSize: '13px' }} />
-    {enviando && <p role="status" style={{ fontSize: '13px', color: colors.purple[600], marginTop: '6px' }}>Enviando fotos…</p>}
+    <BotaoFoto texto="+ Adicionar fotos" enviando={enviando} multiple onEnviar={onEnviar} />
   </section>
 );
 
@@ -54,9 +53,7 @@ const PaginaBuque = ({ buque, onSaved, onCancel }) => {
   const conteudo = JSON.stringify([nome, descricao, fotos, opcoes]);
   const [original] = useState(conteudo);
 
-  const enviarFotos = async (e) => {
-    const campo = e.target;
-    const arquivos = [...campo.files];
+  const enviarFotos = async (arquivos) => {
     setErro('');
     setEnviando(true);
     try {
@@ -67,7 +64,6 @@ const PaginaBuque = ({ buque, onSaved, onCancel }) => {
     } catch (err) {
       setErro('Erro ao enviar foto: ' + err.message);
     } finally {
-      campo.value = '';
       setEnviando(false);
     }
   };
@@ -95,7 +91,7 @@ const PaginaBuque = ({ buque, onSaved, onCancel }) => {
 
   const ocupado = salvando || enviando;
   return (
-    <form onSubmit={salvar} style={{ display: 'grid', gap: '18px', maxWidth: '760px' }}>
+    <form onSubmit={salvar} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: '18px', maxWidth: '760px' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
         <h2 style={{ fontSize: '20px', fontWeight: 800, color: colors.purple[800] }}>Página do buquê</h2>
         {buque.active
