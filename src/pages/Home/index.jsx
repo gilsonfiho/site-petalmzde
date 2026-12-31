@@ -3,9 +3,12 @@ import { useNavigate } from 'react-router-dom';
 import logo from '../../../assets/Logo.png';
 import { colors, gradients, shadows } from '../../styles/theme';
 import { fetchProducts, formatBRL, discountPercent } from '../../lib/catalog';
+import { useCarregar } from '../../lib/useCarregar';
+import { WA_NUMBER } from '../../lib/whatsapp';
+import ErroCatalogo from '../../components/ErroCatalogo';
 import MonteBuque from './MonteBuque';
+import LiriosAzuis from './LiriosAzuis';
 
-const WA_NUMBER = '5585920057498';
 const WA_MSG = encodeURIComponent('Olá! Vim pelo site e gostaria de saber mais sobre os arranjos 🌸');
 
 const socialLinks = [
@@ -65,15 +68,7 @@ const Home = () => {
   const navigate = useNavigate();
   const [isMobile, setIsMobile]   = useState(window.innerWidth < 768);
   const [activeTab, setActiveTab] = useState('monte');
-  const [products, setProducts]   = useState([]);
-  const [loadingProducts, setLoadingProducts] = useState(true);
-
-  useEffect(() => {
-    fetchProducts()
-      .then(setProducts)
-      .catch((e) => console.error('Erro ao carregar produtos:', e))
-      .finally(() => setLoadingProducts(false));
-  }, []);
+  const { dados: products, carregando, erro, tentarDeNovo } = useCarregar(fetchProducts);
 
   useEffect(() => {
     const onResize = () => setIsMobile(window.innerWidth < 768);
@@ -82,7 +77,7 @@ const Home = () => {
   }, []);
 
   return (
-    <div style={{ minHeight: '100vh', background: colors.lavender[50], overflowX: 'hidden', fontFamily: '"Inter", sans-serif' }}>
+    <div style={{ minHeight: '100vh', background: colors.lavender[50], overflowX: 'clip', fontFamily: '"Inter", sans-serif' }}>
 
       {/* ── HEADER ── */}
       <header style={{
@@ -307,8 +302,10 @@ const Home = () => {
                   Ver todos →
                 </button>
               </div>
-              {loadingProducts ? (
+              {carregando ? (
                 <p style={{ textAlign: 'center', color: colors.purple[400], padding: '40px 0' }}>Carregando produtos…</p>
+              ) : erro ? (
+                <ErroCatalogo onTentarDeNovo={tentarDeNovo} />
               ) : products.length === 0 ? (
                 <p style={{ textAlign: 'center', color: colors.gray[500], padding: '40px 0' }}>Nenhum produto disponível no momento.</p>
               ) : (
@@ -327,6 +324,9 @@ const Home = () => {
           )}
         </div>
       </section>
+
+      {/* ── ANIMAÇÃO 3D DOS LÍRIOS AZUIS ── */}
+      <LiriosAzuis isMobile={isMobile} />
 
       {/* ── POR QUE NÓS ── */}
       <section style={{
@@ -499,7 +499,7 @@ const ProductCard = ({ product, waNumber, isMobile }) => {
       }}
     >
       <div style={{ position: 'relative', width: '100%', aspectRatio: '3 / 4', overflow: 'hidden', background: colors.lavender[200] }}>
-        <img src={image} alt={name} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', transition: 'transform 0.4s' }} />
+        <img src={image} alt={name} loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', transition: 'transform 0.4s' }} />
         {off > 0 && (
           <span style={{
             position: 'absolute',
