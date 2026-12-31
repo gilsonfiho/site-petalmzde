@@ -1,5 +1,16 @@
 {
   "rewrites": [
+    {
+      "source": "/buque/:ref",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(WhatsApp|facebookexternalhit|Facebot|Twitterbot|TelegramBot|LinkedInBot|Slackbot|Discordbot|Pinterestbot).*"
+        }
+      ],
+      "destination": "/api/buque?ref=:ref"
+    },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }

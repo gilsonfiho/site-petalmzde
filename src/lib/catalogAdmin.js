@@ -62,6 +62,19 @@ export async function saveProduct(product) {
   }
 }
 
+/* Conteúdo da página do buquê. A primeira foto é a capa, usada também no catálogo. */
+export async function saveProductPage(id, { name, description, photos, options }) {
+  const [capa, ...extras] = photos;
+  const resposta = await supabase.from('products')
+    .update({ name, description, image_url: capa || null, images: extras, options })
+    .eq('id', id)
+    .select('id');
+  if (resposta.error?.code === 'PGRST204') {
+    throw new Error('o banco de dados ainda não tem os campos da página do buquê. Rode o arquivo supabase/pagina-do-buque.sql no Supabase.');
+  }
+  exigirAlteracao(resposta);
+}
+
 export async function deleteProduct(id) {
   exigirAlteracao(await supabase.from('products').delete().eq('id', id).select('id'));
 }

@@ -2,10 +2,11 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import logo from '../../../assets/Logo.png';
 import { colors, gradients, shadows } from '../../styles/theme';
-import { fetchProducts, formatBRL, discountPercent } from '../../lib/catalog';
+import { fetchProducts } from '../../lib/catalog';
 import { useCarregar } from '../../lib/useCarregar';
 import { WA_NUMBER } from '../../lib/whatsapp';
 import ErroCatalogo from '../../components/ErroCatalogo';
+import CardBuque from '../../components/CardBuque';
 
 const WA_MSG = encodeURIComponent('Olá! Vim pelo site e gostaria de saber mais sobre os arranjos 🌸');
 
@@ -103,7 +104,7 @@ const Produtos = () => {
           Todos os produtos
         </h1>
         <p style={{ fontSize: isMobile ? '15px' : '18px', opacity: 0.85, lineHeight: 1.7, maxWidth: '520px', margin: '0 auto' }}>
-          Cada peça é única, feita com carinho. Clique em qualquer produto para pedir seu orçamento direto no WhatsApp.
+          Cada peça é única, feita com carinho. Clique em qualquer produto para ver os detalhes, personalizar e pedir pelo WhatsApp.
         </p>
       </section>
 
@@ -127,82 +128,9 @@ const Produtos = () => {
           gridTemplateColumns: isMobile ? 'repeat(2, 1fr)' : 'repeat(auto-fit, minmax(260px, 1fr))',
           gap: isMobile ? '14px' : 'clamp(18px, 3vw, 28px)',
         }}>
-          {products.map(({ id, name, image, price, oldPrice }) => {
-            const msg = encodeURIComponent(`Olá! Tenho interesse no produto: ${name} 🌸`);
-            const off = discountPercent(price, oldPrice);
-            return (
-              <a
-                key={id}
-                href={`https://wa.me/${WA_NUMBER}?text=${msg}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  textDecoration: 'none',
-                  transition: 'transform 0.25s',
-                }}
-                onMouseEnter={e => {
-                  e.currentTarget.style.transform = 'translateY(-6px)';
-                  const img = e.currentTarget.querySelector('img');
-                  if (img) img.style.transform = 'scale(1.05)';
-                }}
-                onMouseLeave={e => {
-                  e.currentTarget.style.transform = 'translateY(0)';
-                  const img = e.currentTarget.querySelector('img');
-                  if (img) img.style.transform = 'scale(1)';
-                }}
-              >
-                <div style={{ position: 'relative', width: '100%', aspectRatio: '3 / 4', overflow: 'hidden', background: colors.lavender[200] }}>
-                  <img
-                    src={image}
-                    alt={name}
-                    loading="lazy"
-                    decoding="async"
-                    style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', transition: 'transform 0.4s' }}
-                  />
-                  {off > 0 && (
-                    <span style={{
-                      position: 'absolute',
-                      top: '10px',
-                      left: '10px',
-                      background: '#2E9E4F',
-                      color: 'white',
-                      fontSize: isMobile ? '11px' : '12px',
-                      fontWeight: 700,
-                      padding: '4px 10px',
-                      borderRadius: '8px',
-                      boxShadow: '0 2px 8px rgba(0,0,0,0.2)',
-                    }}>
-                      {off}% OFF
-                    </span>
-                  )}
-                </div>
-                <div style={{ padding: isMobile ? '10px 4px 0' : '12px 4px 0', textAlign: 'center' }}>
-                  <p style={{
-                    fontSize: isMobile ? '13px' : '15px',
-                    fontWeight: 600,
-                    color: colors.gray[800],
-                    lineHeight: 1.35,
-                    margin: '0 0 6px',
-                    minHeight: isMobile ? '36px' : '42px',
-                  }}>
-                    {name}
-                  </p>
-                  <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                    <span style={{ fontSize: isMobile ? '16px' : '18px', fontWeight: 800, color: colors.purple[700] }}>
-                      {formatBRL(price)}
-                    </span>
-                    {oldPrice && (
-                      <span style={{ fontSize: isMobile ? '12px' : '13px', color: colors.gray[400], textDecoration: 'line-through' }}>
-                        {formatBRL(oldPrice)}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </a>
-            );
-          })}
+          {products.map((product) => (
+            <CardBuque key={product.id} product={product} isMobile={isMobile} />
+          ))}
         </div>
         )}
       </section>

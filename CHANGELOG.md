@@ -4,6 +4,16 @@ Todas as mudanças relevantes do projeto **petalmzde**.
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/);
 versionamento inspirado em [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.11.0] - 2026-12-31
+### Adicionado
+- Página própria para cada buquê, com fotos, descrição, personalização e botão de compartilhar (#21).
+- Tela **Editar página** no painel admin: título, descrição, fotos e opções de personalização de cada buquê.
+- Prévia do link no WhatsApp e nas redes sociais com o nome e a foto do buquê.
+### Alterado
+- Os cards do catálogo abrem a página do buquê; o pedido pelo WhatsApp é feito nela, com as escolhas e o total.
+### Banco de dados
+- Colunas `description`, `images` e `options` em `products` (`supabase/pagina-do-buque.sql`).
+
 ## [0.10.0] - 2026-12-31
 ### Adicionado
 - Animação 3D do buquê Lírios Azuis na página inicial, depois do Monte seu Buquê.

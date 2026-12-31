@@ -10,6 +10,11 @@ import {
 import { formatBRL, discountPercent } from '../../lib/catalog';
 import { toFormProduct, calcularPrecos } from '../../lib/preco';
 import { colors, gradients } from '../../styles/theme';
+import PaginaBuque from './PaginaBuque';
+import {
+  labelStyle, inputStyle, btnPrimary, btnGhost, btnSmall, btnDanger, cardForm, avisoErro, rowCard, thumb, badgeOff,
+  tabActive, tabInactive,
+} from './estilos';
 
 /* ──────────────────────────────────────────────── */
 /*  LOGIN                                             */
@@ -403,7 +408,9 @@ const Dashboard = ({ session }) => {
         )}
 
         {editando ? (
-          editando.tipo === 'produto'
+          editando.tipo === 'pagina'
+            ? <PaginaBuque buque={editando.data} onSaved={aposSalvar} onCancel={fecharForm} />
+            : editando.tipo === 'produto'
             ? <ProductForm initial={editando.data} onSaved={aposSalvar} onCancel={fecharForm} />
             : editando.tipo === 'tamanho'
             ? <SizeForm initial={editando.data} onSaved={aposSalvar} onCancel={fecharForm} />
@@ -438,6 +445,7 @@ const Dashboard = ({ session }) => {
                       </div>
                       {!p.active && <span style={badgeOff}>inativo</span>}
                     </div>
+                    <button onClick={() => setEditando({ tipo: 'pagina', data: p })} style={btnSmall}>Editar página</button>
                     <button onClick={() => setEditando({ tipo: 'produto', data: toFormProduct(p) })} style={btnSmall}>Editar</button>
                     <button onClick={() => excluirProduto(p)} style={btnDanger}>Excluir</button>
                   </div>
@@ -505,20 +513,3 @@ const Admin = () => {
 };
 
 export default Admin;
-
-/* ──────────────────────────────────────────────── */
-/*  ESTILOS                                           */
-/* ──────────────────────────────────────────────── */
-const labelStyle = { display: 'block', fontSize: '13px', fontWeight: 600, color: colors.gray[700], margin: '10px 0 4px' };
-const inputStyle = { width: '100%', padding: '10px 12px', borderRadius: '8px', border: `1px solid ${colors.purple[200]}`, fontSize: '14px', fontFamily: 'inherit', boxSizing: 'border-box', background: 'white' };
-const btnPrimary = { background: gradients.button, color: 'white', border: 'none', fontWeight: 700, fontSize: '14px', padding: '10px 18px', borderRadius: '9px', cursor: 'pointer', fontFamily: 'inherit' };
-const btnGhost = { background: colors.purple[100], color: colors.purple[700], border: 'none', fontWeight: 600, fontSize: '13px', padding: '8px 14px', borderRadius: '8px', cursor: 'pointer', fontFamily: 'inherit' };
-const btnSmall = { background: colors.purple[100], color: colors.purple[700], border: 'none', fontWeight: 600, fontSize: '13px', padding: '7px 12px', borderRadius: '7px', cursor: 'pointer', fontFamily: 'inherit', flexShrink: 0 };
-const btnDanger = { background: '#FDE8E8', color: '#D32F2F', border: 'none', fontWeight: 600, fontSize: '13px', padding: '7px 12px', borderRadius: '7px', cursor: 'pointer', fontFamily: 'inherit', flexShrink: 0 };
-const cardForm = { background: 'white', borderRadius: '14px', padding: '24px', boxShadow: '0 4px 20px rgba(91,61,143,0.10)', maxWidth: '520px' };
-const avisoErro = { display: 'flex', alignItems: 'center', gap: '12px', background: '#FDE8E8', color: '#B3261E', borderRadius: '12px', padding: '12px 14px', marginBottom: '18px', fontSize: '14px', lineHeight: 1.5 };
-const rowCard = { display: 'flex', alignItems: 'center', gap: '12px', background: 'white', borderRadius: '12px', padding: '10px 14px', boxShadow: '0 2px 10px rgba(91,61,143,0.07)' };
-const thumb = { width: '54px', height: '72px', objectFit: 'cover', borderRadius: '8px', flexShrink: 0, background: colors.lavender[200] };
-const badgeOff = { display: 'inline-block', marginTop: '4px', fontSize: '11px', fontWeight: 700, color: '#9E9E9E', background: '#EEE', padding: '2px 8px', borderRadius: '6px' };
-const tabActive = { background: gradients.button, color: 'white', border: 'none', fontWeight: 700, fontSize: '14px', padding: '9px 18px', borderRadius: '9px', cursor: 'pointer', fontFamily: 'inherit' };
-const tabInactive = { background: 'white', color: colors.purple[600], border: `1px solid ${colors.purple[200]}`, fontWeight: 600, fontSize: '14px', padding: '9px 18px', borderRadius: '9px', cursor: 'pointer', fontFamily: 'inherit' };
