@@ -1,35 +1,45 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { fetchMonteItems, fetchSizes, formatBRL } from '../../lib/catalog';
+import { useCarregar } from '../../lib/useCarregar';
+import { waLink } from '../../lib/whatsapp';
+import { flowerColors, hexOf } from '../../lib/cores';
+import {
+  SEM_COR, totalDaFlor, totalDeFlores, mudarCor, tirarFlor, escolherCor, linhasDeFlores, pendencias,
+} from '../../lib/pedido';
+import ErroCatalogo from '../../components/ErroCatalogo';
 import { colors } from '../../styles/theme';
 
-const WA_NUMBER = '5585920057498';
+const buscarTudo = () =>
+  Promise.all([fetchMonteItems(), fetchSizes()]).then(([itens, sizes]) => ({ ...itens, sizes }));
 
-/* Paleta de cores disponíveis para as flores */
-const flowerColors = [
-  { name: 'Rosa claro',     hex: '#F7A8C4' },
-  { name: 'Rosa escuro',    hex: '#D6336C' },
-  { name: 'Lilás',          hex: '#B39DDB' },
-  { name: 'Amarelo ouro',   hex: '#F5C518' },
-  { name: 'Vermelho',       hex: '#E53935' },
-  { name: 'Roxo',           hex: '#7B2CBF' },
-  { name: 'Verde claro',    hex: '#A5D6A7' },
-  { name: 'Verde musgo',    hex: '#7A8450' },
-  { name: 'Verde bandeira', hex: '#2E7D32' },
-  { name: 'Branco',         hex: '#FFFFFF' },
-  { name: 'Azul claro',     hex: '#90CAF9' },
-  { name: 'Azul escuro',    hex: '#0D47A1' },
-  { name: 'Azul médio',     hex: '#2196F3' },
-  { name: 'Laranja',        hex: '#FB8C00' },
-  { name: 'Bege',           hex: '#E3D5B8' },
-  { name: 'Preto',          hex: '#212121' },
-  { name: 'Marrom',         hex: '#8D5524' },
-];
+const VAZIO = { flores: [], ornamentacoes: [], adicionais: [], sizes: [] };
 
-const hexOf = (name) => flowerColors.find(c => c.name === name)?.hex || '#CCC';
+/* Botão redondo de + e − de uma cor */
+const BotaoCor = ({ label, onClick, disabled, children }) => (
+  <button
+    type="button" aria-label={label} onClick={onClick} disabled={disabled}
+    style={{
+      width: '26px', height: '26px', borderRadius: '50%', border: 'none', flexShrink: 0, lineHeight: 1,
+      background: disabled ? '#E0E0E0' : colors.purple[100], color: disabled ? '#9E9E9E' : colors.purple[700],
+      fontSize: '15px', fontWeight: 700, cursor: disabled ? 'not-allowed' : 'pointer', fontFamily: 'inherit',
+    }}
+  >
+    {children}
+  </button>
+);
 
-/* ── Card individual de item (flor / ornamentação / adicional) ── */
-const ItemCard = ({ item, qty, onInc, onDec, isMobile, showColorTag, selectedColor, onSelectColor, incDisabled, priceLabel }) => {
+/* ── Card individual de item (flor / ornamentação / adicional) ──
+   `cores` só vem nas flores que têm escolha de cor: { [cor]: quantidade } */
+const ItemCard = ({ item, qty, onInc, onDec, isMobile, cores, onEscolherCor, onMudarCor, incDisabled, priceLabel }) => {
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const semCor = cores?.[SEM_COR] || 0;
+  const coresEscolhidas = Object.entries(cores || {}).filter(([cor]) => cor !== SEM_COR);
+  const podeEscolher = semCor > 0 || !incDisabled;
+  const paletaVisivel = paletteOpen && podeEscolher;
+  const aumentar = () => {
+    onInc();
+    if (cores) setPaletteOpen(true);
+  };
   return (
   <div style={{
     background: '#F0F7F0',
@@ -42,9 +52,9 @@ const ItemCard = ({ item, qty, onInc, onDec, isMobile, showColorTag, selectedCol
     transition: 'opacity 0.2s',
   }}>
     <div style={{ width: '100%', aspectRatio: '1 / 1', overflow: 'hidden' }}>
-      <img src={item.image} alt={item.name} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+      <img src={item.image} alt={item.name} loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
     </div>
-    <div style={{ padding: isMobile ? '10px' : '12px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+    <div style={{ padding: isMobile ? '10px' : '12px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', flex: 1, gap: '10px' }}>
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '6px', minHeight: isMobile ? '32px' : '36px' }}>
         <p style={{ fontSize: isMobile ? '11px' : '13px', fontWeight: 600, color: '#2E4A2E', lineHeight: 1.35, margin: 0 }}>
           {item.name}
@@ -52,44 +62,49 @@ const ItemCard = ({ item, qty, onInc, onDec, isMobile, showColorTag, selectedCol
         {priceLabel && (
           <span style={{ fontSize: isMobile ? '11px' : '12px', fontWeight: 700, color: colors.purple[700] }}>{priceLabel}</span>
         )}
-        {showColorTag && (
+        {cores && (
           <>
-            <button
-              type="button"
-              onClick={() => setPaletteOpen(o => !o)}
-              style={{
-                display: 'inline-flex', alignItems: 'center', gap: '5px',
-                background: selectedColor ? colors.purple[600] : colors.purple[100],
-                color: selectedColor ? 'white' : colors.purple[700],
-                fontSize: isMobile ? '10px' : '11px', fontWeight: 700,
-                padding: '3px 9px', borderRadius: '8px', border: 'none', cursor: 'pointer', fontFamily: 'inherit',
-              }}
-            >
-              {selectedColor ? (
-                <>
-                  <span style={{ width: '11px', height: '11px', borderRadius: '50%', background: hexOf(selectedColor), border: '1px solid rgba(255,255,255,0.7)', flexShrink: 0 }} />
-                  {selectedColor}
-                </>
-              ) : '🎨 Escolha a cor'}
-            </button>
-            {paletteOpen && (
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', padding: '8px', background: 'white', borderRadius: '10px', border: `1px solid ${colors.purple[200]}`, width: '100%', boxSizing: 'border-box' }}>
-                {flowerColors.map(c => {
-                  const active = selectedColor === c.name;
-                  return (
-                    <button
-                      key={c.name} type="button" title={c.name}
-                      onClick={() => { onSelectColor(active ? null : c.name); setPaletteOpen(false); }}
-                      style={{
-                        width: '22px', height: '22px', borderRadius: '50%', background: c.hex,
-                        border: c.name === 'Branco' ? '1px solid #CCC' : '1px solid rgba(0,0,0,0.1)',
-                        outline: active ? `2px solid ${colors.purple[600]}` : 'none', outlineOffset: '1px',
-                        cursor: 'pointer', padding: 0, flexShrink: 0,
-                      }}
-                      aria-label={c.name}
-                    />
-                  );
-                })}
+            {coresEscolhidas.map(([cor, qtd]) => (
+              <div key={cor} style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '4px 6px', width: '100%' }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', flex: '1 1 72px', fontSize: isMobile ? '11px' : '12px', fontWeight: 600, color: '#2E4A2E' }}>
+                  <span style={{ width: '12px', height: '12px', borderRadius: '50%', background: hexOf(cor), border: '1px solid rgba(0,0,0,0.2)', flexShrink: 0 }} />
+                  {cor}
+                </span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                  <BotaoCor label={`Diminuir ${item.name} ${cor}`} onClick={() => onMudarCor(cor, -1)}>−</BotaoCor>
+                  <span style={{ fontSize: '13px', fontWeight: 700, color: '#2E4A2E', minWidth: '12px', textAlign: 'center' }}>{qtd}</span>
+                  <BotaoCor label={`Aumentar ${item.name} ${cor}`} onClick={() => onMudarCor(cor, 1)} disabled={incDisabled}>+</BotaoCor>
+                </span>
+              </div>
+            ))}
+            {podeEscolher && (
+              <button
+                type="button"
+                aria-expanded={paletaVisivel}
+                onClick={() => setPaletteOpen(o => !o)}
+                style={{
+                  background: semCor ? colors.purple[600] : colors.purple[100],
+                  color: semCor ? 'white' : colors.purple[700],
+                  fontSize: isMobile ? '11px' : '12px', fontWeight: 700, textAlign: 'left',
+                  padding: '6px 10px', borderRadius: '8px', border: 'none', cursor: 'pointer', fontFamily: 'inherit',
+                }}
+              >
+                {semCor ? `🎨 Escolha a cor de ${semCor}` : coresEscolhidas.length ? '🎨 Adicionar outra cor' : '🎨 Escolha a cor'}
+              </button>
+            )}
+            {paletaVisivel && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', padding: '8px', background: 'white', borderRadius: '10px', border: `1px solid ${colors.purple[200]}`, width: '100%', boxSizing: 'border-box' }}>
+                {flowerColors.map(c => (
+                  <button
+                    key={c.name} type="button" title={c.name} aria-label={c.name}
+                    onClick={() => { onEscolherCor(c.name); if (semCor <= 1) setPaletteOpen(false); }}
+                    style={{
+                      width: '24px', height: '24px', borderRadius: '50%', background: c.hex,
+                      border: c.name === 'Branco' ? '1px solid #CCC' : '1px solid rgba(0,0,0,0.1)',
+                      cursor: 'pointer', padding: 0, flexShrink: 0,
+                    }}
+                  />
+                ))}
               </div>
             )}
           </>
@@ -111,7 +126,7 @@ const ItemCard = ({ item, qty, onInc, onDec, isMobile, showColorTag, selectedCol
         </button>
         <span style={{ fontSize: isMobile ? '16px' : '18px', fontWeight: 700, color: '#2E4A2E', minWidth: '20px', textAlign: 'center' }}>{qty}</span>
         <button
-          onClick={onInc}
+          onClick={aumentar}
           disabled={incDisabled}
           title={incDisabled ? 'Limite atingido' : undefined}
           style={{
@@ -132,31 +147,18 @@ const ItemCard = ({ item, qty, onInc, onDec, isMobile, showColorTag, selectedCol
 
 /* ── Componente principal ── */
 const MonteBuque = ({ isMobile }) => {
-  const [sizes, setSizes]             = useState([]);
-  const [flores, setFlores]           = useState([]);
-  const [ornamentacoes, setOrnamentacoes] = useState([]);
-  const [adicionais, setAdicionais]   = useState([]);
-  const [loading, setLoading]         = useState(true);
+  const { dados, carregando, erro, tentarDeNovo } = useCarregar(buscarTudo);
+  const { flores, ornamentacoes, adicionais, sizes } = dados || VAZIO;
 
   const [sizeId, setSizeId]           = useState(null);
-  const [florQty, setFlorQty]         = useState({});
+  const [florSel, setFlorSel]         = useState({});
   const [ornQty, setOrnQty]           = useState({});
   const [adicQty, setAdicQty]         = useState({});
-  const [florColor, setFlorColor]     = useState({});
-
-  useEffect(() => {
-    Promise.all([fetchMonteItems(), fetchSizes()])
-      .then(([{ flores, ornamentacoes, adicionais }, sizes]) => {
-        setFlores(flores); setOrnamentacoes(ornamentacoes); setAdicionais(adicionais); setSizes(sizes);
-      })
-      .catch((e) => console.error('Erro ao carregar Monte seu Buquê:', e))
-      .finally(() => setLoading(false));
-  }, []);
 
   const size = sizes.find(s => s.id === sizeId) || null;
   const capacity = size ? size.flowers : 0;
   const ornamentMax = size ? size.ornamentMax : 0;
-  const totalFlowers = Object.values(florQty).reduce((a, b) => a + b, 0);
+  const totalFlowers = totalDeFlores(florSel);
   const flowersLeft = capacity - totalFlowers;
   const totalOrnaments = Object.values(ornQty).reduce((a, b) => a + b, 0);
   const ornamentsLeft = ornamentMax - totalOrnaments;
@@ -164,27 +166,26 @@ const MonteBuque = ({ isMobile }) => {
   // Trocar de tamanho reinicia flores e ornamentações (evita estado inválido)
   const selectSize = (id) => {
     setSizeId(id);
-    setFlorQty({});
+    setFlorSel({});
     setOrnQty({});
-    setFlorColor({});
   };
 
   const adicionaisTotal = adicionais.reduce((sum, a) => sum + (a.price || 0) * (adicQty[a.id] || 0), 0);
   const total = (size ? size.price : 0) + adicionaisTotal;
 
-  const selFlores = flores.filter(f => florQty[f.id] > 0);
+  const selFlores = linhasDeFlores(flores, florSel);
   const selOrn = ornamentacoes.filter(o => ornQty[o.id] > 0);
   const selAdic = adicionais.filter(a => adicQty[a.id] > 0);
-  const canFinalize = !!size;
+  const falta = pendencias(size, flores, florSel);
+  const canFinalize = falta.length === 0;
 
   const buildMsg = () => {
     const lines = ['Olá! Gostaria de montar um buquê personalizado.\n'];
     if (size) lines.push(`*Tamanho:* ${size.label} (${size.flowers} flores) — ${formatBRL(size.price)}`);
     if (selFlores.length) {
       lines.push('\n*Flores:*');
-      selFlores.forEach(f => {
-        const color = !f.fixedColor && florColor[f.id] ? ` (cor: ${florColor[f.id]})` : '';
-        lines.push(`- ${f.name}${color}: ${florQty[f.id]}x`);
+      selFlores.forEach(({ nome, cor, qtd }) => {
+        lines.push(`- ${nome}${cor ? ` (cor: ${cor})` : ''}: ${qtd}x`);
       });
     }
     if (selOrn.length) {
@@ -196,7 +197,7 @@ const MonteBuque = ({ isMobile }) => {
       selAdic.forEach(a => lines.push(`- ${a.name}: ${adicQty[a.id]}x (${formatBRL(a.price || 0)})`));
     }
     lines.push(`\n*Total: ${formatBRL(total)}*`);
-    return encodeURIComponent(lines.join('\n'));
+    return lines.join('\n');
   };
 
   const gridStyle = {
@@ -215,9 +216,9 @@ const MonteBuque = ({ isMobile }) => {
   );
 
   /* Painel de resumo */
-  const SummaryPanel = ({ mobile }) => (
+  const renderResumo = (mobile) => (
     <div style={mobile ? {
-      position: 'fixed', bottom: 0, left: 0, right: 0, background: 'white',
+      position: 'sticky', bottom: 0, margin: '24px -20px 0', background: 'white',
       borderTop: `2px solid ${colors.purple[200]}`, padding: '12px 20px 16px', zIndex: 600, boxShadow: '0 -4px 20px rgba(91,61,143,0.13)',
     } : {
       width: '270px', flexShrink: 0, position: 'sticky', top: '80px', background: 'white',
@@ -226,7 +227,7 @@ const MonteBuque = ({ isMobile }) => {
       {!mobile && <h4 style={{ fontWeight: 700, fontSize: '15px', color: colors.purple[800], margin: '0 0 14px' }}>🛒 Resumo do pedido</h4>}
 
       {!size ? (
-        !mobile && <p style={{ fontSize: '13px', color: '#BDBDBD', textAlign: 'center', padding: '12px 0', margin: '0 0 16px' }}>Escolha o tamanho do buquê para começar.</p>
+        null
       ) : (
         <div style={{ margin: mobile ? '0 0 8px' : '0 0 14px', maxHeight: mobile ? '90px' : 'none', overflowY: mobile ? 'auto' : 'visible' }}>
           <div style={{ fontSize: mobile ? '12px' : '13px', color: colors.purple[800], fontWeight: 700 }}>
@@ -235,13 +236,13 @@ const MonteBuque = ({ isMobile }) => {
           <div style={{ fontSize: '12px', color: colors.purple[500], marginBottom: '6px' }}>
             {totalFlowers}/{capacity} flores selecionadas
           </div>
-          {selFlores.map(f => (
-            <div key={f.id} style={{ fontSize: '12px', color: colors.purple[800], display: 'flex', justifyContent: 'space-between', gap: '6px' }}>
+          {selFlores.map(({ id, nome, cor, qtd, faltaCor }) => (
+            <div key={id + cor} style={{ fontSize: '12px', color: colors.purple[800], display: 'flex', justifyContent: 'space-between', gap: '6px' }}>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                {florColor[f.id] && <span style={{ width: '9px', height: '9px', borderRadius: '50%', background: hexOf(florColor[f.id]), border: '1px solid rgba(0,0,0,0.15)' }} />}
-                {f.name}{florColor[f.id] ? ` · ${florColor[f.id]}` : ''}
+                {cor && <span style={{ width: '9px', height: '9px', borderRadius: '50%', background: hexOf(cor), border: '1px solid rgba(0,0,0,0.15)', flexShrink: 0 }} />}
+                {nome}{cor && ` · ${cor}`}{faltaCor && ' · sem cor'}
               </span>
-              <span style={{ fontWeight: 700 }}>×{florQty[f.id]}</span>
+              <span style={{ fontWeight: 700 }}>×{qtd}</span>
             </div>
           ))}
           {selOrn.map(o => (
@@ -264,8 +265,13 @@ const MonteBuque = ({ isMobile }) => {
         </div>
       )}
 
+      <p role="status" style={{ fontSize: '13px', fontWeight: 600, color: '#9A4B00', textAlign: 'center', margin: canFinalize ? 0 : '0 0 8px' }}>
+        {falta.join(' · ')}
+      </p>
+
       <a
-        href={canFinalize ? `https://wa.me/${WA_NUMBER}?text=${buildMsg()}` : undefined}
+        aria-disabled={!canFinalize}
+        href={canFinalize ? waLink(buildMsg()) : undefined}
         target={canFinalize ? '_blank' : undefined}
         rel="noopener noreferrer"
         onClick={!canFinalize ? e => e.preventDefault() : undefined}
@@ -283,12 +289,15 @@ const MonteBuque = ({ isMobile }) => {
     </div>
   );
 
+  if (erro) return <ErroCatalogo onTentarDeNovo={tentarDeNovo} />;
+
   return (
-    <>
-      <div style={{ display: 'flex', gap: '28px', alignItems: 'flex-start', paddingBottom: isMobile ? '120px' : '0' }}>
+    <div>
+      <div style={{ display: 'flex', gap: '28px', alignItems: 'flex-start' }}>
         <div style={{ flex: 1, minWidth: 0 }}>
-          {loading ? (
-            <p style={{ color: colors.purple[400], fontSize: '14px', padding: '20px 0' }}>Carregando…</p>
+          {carregando ? (
+            /* a altura reservada evita que as seções de baixo pulem para dentro da tela */
+            <p style={{ color: colors.purple[400], fontSize: '14px', padding: '20px 0', minHeight: '150vh' }}>Carregando…</p>
           ) : (
           <>
             {/* ── SELETOR DE TAMANHO ── */}
@@ -327,7 +336,7 @@ const MonteBuque = ({ isMobile }) => {
             <SectionTitle
               emoji="🌷"
               label="2. Escolha as flores"
-              hint={size ? `${totalFlowers}/${capacity} selecionadas${flowersLeft === 0 ? ' · limite atingido' : ` · faltam ${flowersLeft}`}` : 'Escolha um tamanho primeiro.'}
+              hint={size ? `${totalFlowers}/${capacity} selecionadas${flowersLeft === 0 ? ' · limite atingido' : ` · ${flowersLeft === 1 ? 'falta' : 'faltam'} ${flowersLeft}`}` : 'Escolha um tamanho primeiro.'}
             />
             {flores.length === 0 ? (
               <p style={{ color: '#9E9E9E', fontSize: '14px' }}>Nenhuma flor disponível</p>
@@ -337,14 +346,14 @@ const MonteBuque = ({ isMobile }) => {
                   <ItemCard
                     key={f.id}
                     item={f}
-                    qty={florQty[f.id] || 0}
+                    qty={totalDaFlor(florSel, f.id)}
                     isMobile={isMobile}
-                    showColorTag={!f.fixedColor}
-                    selectedColor={florColor[f.id] || null}
-                    onSelectColor={(c) => setFlorColor(prev => ({ ...prev, [f.id]: c }))}
+                    cores={f.fixedColor ? null : florSel[f.id] || {}}
+                    onEscolherCor={(cor) => setFlorSel(sel => escolherCor(sel, f.id, cor, capacity))}
+                    onMudarCor={(cor, delta) => setFlorSel(sel => (delta > 0 && totalDeFlores(sel) >= capacity ? sel : mudarCor(sel, f.id, cor, delta)))}
                     incDisabled={!size || flowersLeft <= 0}
-                    onInc={() => { if (size && flowersLeft > 0) setFlorQty(q => ({ ...q, [f.id]: (q[f.id] || 0) + 1 })); }}
-                    onDec={() => setFlorQty(q => ({ ...q, [f.id]: Math.max(0, (q[f.id] || 0) - 1) }))}
+                    onInc={() => setFlorSel(sel => (totalDeFlores(sel) >= capacity ? sel : mudarCor(sel, f.id, SEM_COR, 1)))}
+                    onDec={() => setFlorSel(sel => tirarFlor(sel, f.id))}
                   />
                 ))}
               </div>
@@ -357,7 +366,7 @@ const MonteBuque = ({ isMobile }) => {
                   <SectionTitle
                     emoji="🌿"
                     label="3. Ornamentações"
-                    hint={size ? `${totalOrnaments}/${ornamentMax} no total${ornamentsLeft <= 0 ? ' · limite atingido' : ` · faltam ${ornamentsLeft}`}` : 'Escolha um tamanho primeiro.'}
+                    hint={size ? `${totalOrnaments}/${ornamentMax} no total${ornamentsLeft <= 0 ? ' · limite atingido' : ' · opcional'}` : 'Escolha um tamanho primeiro.'}
                   />
                 </div>
                 <div style={gridStyle}>
@@ -402,11 +411,11 @@ const MonteBuque = ({ isMobile }) => {
           )}
         </div>
 
-        {!isMobile && <SummaryPanel mobile={false} />}
+        {!isMobile && renderResumo(false)}
       </div>
 
-      {isMobile && <SummaryPanel mobile={true} />}
-    </>
+      {isMobile && renderResumo(true)}
+    </div>
   );
 };
 
