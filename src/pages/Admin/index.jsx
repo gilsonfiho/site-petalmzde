@@ -11,9 +11,10 @@ import { formatBRL, discountPercent } from '../../lib/catalog';
 import { toFormProduct, calcularPrecos } from '../../lib/preco';
 import { colors, gradients } from '../../styles/theme';
 import PaginaBuque from './PaginaBuque';
+import BotaoFoto from './BotaoFoto';
 import {
   labelStyle, inputStyle, btnPrimary, btnGhost, btnSmall, btnDanger, cardForm, avisoErro, rowCard, thumb, badgeOff,
-  tabActive, tabInactive,
+  tabActive, tabInactive, rowTexto, rowAcoes,
 } from './estilos';
 
 /* ──────────────────────────────────────────────── */
@@ -64,9 +65,7 @@ const ProductForm = ({ initial, onSaved, onCancel }) => {
 
   const { price: precoFinal, oldPrice: precoOriginal } = calcularPrecos(form);
 
-  const onFile = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const enviarFoto = async ([file]) => {
     setEnviando(true);
     try {
       const url = await uploadImage(file, 'products');
@@ -108,8 +107,7 @@ const ProductForm = ({ initial, onSaved, onCancel }) => {
 
       <label style={labelStyle}>Imagem</label>
       {form.image && <img src={form.image} alt="" style={{ width: '120px', height: '160px', objectFit: 'cover', borderRadius: '10px', display: 'block', marginBottom: '8px', border: `1px solid ${colors.purple[200]}` }} />}
-      <input type="file" accept="image/*" onChange={onFile} style={{ marginBottom: '4px', fontSize: '13px' }} />
-      {enviando && <p style={{ fontSize: '12px', color: colors.purple[500], margin: '2px 0' }}>Enviando imagem…</p>}
+      <BotaoFoto texto={form.image ? 'Trocar foto' : 'Escolher foto'} enviando={enviando} onEnviar={enviarFoto} />
 
       <div style={{ display: 'flex', gap: '12px' }}>
         <div style={{ flex: 1 }}>
@@ -158,9 +156,7 @@ const ItemForm = ({ initial, onSaved, onCancel }) => {
   const [enviando, setEnviando] = useState(false);
   const [salvando, setSalvando] = useState(false);
 
-  const onFile = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const enviarFoto = async ([file]) => {
     setEnviando(true);
     try {
       const url = await uploadImage(file, 'monte');
@@ -203,8 +199,7 @@ const ItemForm = ({ initial, onSaved, onCancel }) => {
 
       <label style={labelStyle}>Imagem</label>
       {form.image && <img src={form.image} alt="" style={{ width: '100px', height: '100px', objectFit: 'cover', borderRadius: '10px', display: 'block', marginBottom: '8px', border: `1px solid ${colors.purple[200]}` }} />}
-      <input type="file" accept="image/*" onChange={onFile} style={{ marginBottom: '4px', fontSize: '13px' }} />
-      {enviando && <p style={{ fontSize: '12px', color: colors.purple[500], margin: '2px 0' }}>Enviando imagem…</p>}
+      <BotaoFoto texto={form.image ? 'Trocar foto' : 'Escolher foto'} enviando={enviando} onEnviar={enviarFoto} />
 
       <label style={labelStyle}>Categoria</label>
       <select value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))} style={inputStyle}>
@@ -436,7 +431,7 @@ const Dashboard = ({ session }) => {
                 {produtos.map(p => (
                   <div key={p.id} style={rowCard}>
                     <img src={p.image} alt="" loading="lazy" style={thumb} />
-                    <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={rowTexto}>
                       <strong style={{ color: colors.gray[800], fontSize: '14px' }}>{p.name}</strong>
                       <div style={{ fontSize: '13px', color: colors.purple[600] }}>
                         {formatBRL(p.price)}
@@ -445,9 +440,11 @@ const Dashboard = ({ session }) => {
                       </div>
                       {!p.active && <span style={badgeOff}>inativo</span>}
                     </div>
-                    <button onClick={() => setEditando({ tipo: 'pagina', data: p })} style={btnSmall}>Editar página</button>
-                    <button onClick={() => setEditando({ tipo: 'produto', data: toFormProduct(p) })} style={btnSmall}>Editar</button>
-                    <button onClick={() => excluirProduto(p)} style={btnDanger}>Excluir</button>
+                    <div style={rowAcoes}>
+                      <button onClick={() => setEditando({ tipo: 'pagina', data: p })} style={btnSmall}>Editar página</button>
+                      <button onClick={() => setEditando({ tipo: 'produto', data: toFormProduct(p) })} style={btnSmall}>Editar</button>
+                      <button onClick={() => excluirProduto(p)} style={btnDanger}>Excluir</button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -456,7 +453,7 @@ const Dashboard = ({ session }) => {
                 {itens.map(i => (
                   <div key={i.id} style={rowCard}>
                     <img src={i.image} alt="" loading="lazy" style={{ ...thumb, width: '48px', height: '48px' }} />
-                    <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={rowTexto}>
                       <strong style={{ color: colors.gray[800], fontSize: '14px' }}>{i.name}</strong>
                       <div style={{ fontSize: '12px', color: colors.gray[500] }}>
                         {catLabel[i.category] || i.category}
@@ -465,8 +462,10 @@ const Dashboard = ({ session }) => {
                       </div>
                       {!i.active && <span style={badgeOff}>inativo</span>}
                     </div>
-                    <button onClick={() => setEditando({ tipo: 'item', data: i })} style={btnSmall}>Editar</button>
-                    <button onClick={() => excluirItem(i)} style={btnDanger}>Excluir</button>
+                    <div style={rowAcoes}>
+                      <button onClick={() => setEditando({ tipo: 'item', data: i })} style={btnSmall}>Editar</button>
+                      <button onClick={() => excluirItem(i)} style={btnDanger}>Excluir</button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -475,15 +474,17 @@ const Dashboard = ({ session }) => {
                 {tamanhos.map(s => (
                   <div key={s.id} style={rowCard}>
                     <div style={{ width: '48px', height: '48px', borderRadius: '8px', background: colors.purple[100], color: colors.purple[700], display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '16px', flexShrink: 0 }}>{s.flowers}</div>
-                    <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={rowTexto}>
                       <strong style={{ color: colors.gray[800], fontSize: '14px' }}>{s.flowers} flores · {s.label}</strong>
                       <div style={{ fontSize: '13px', color: colors.purple[600] }}>
                         {formatBRL(s.price)} · máx. {s.ornamentMax} ornamentações no total
                       </div>
                       {!s.active && <span style={badgeOff}>inativo</span>}
                     </div>
-                    <button onClick={() => setEditando({ tipo: 'tamanho', data: s })} style={btnSmall}>Editar</button>
-                    <button onClick={() => excluirTamanho(s)} style={btnDanger}>Excluir</button>
+                    <div style={rowAcoes}>
+                      <button onClick={() => setEditando({ tipo: 'tamanho', data: s })} style={btnSmall}>Editar</button>
+                      <button onClick={() => excluirTamanho(s)} style={btnDanger}>Excluir</button>
+                    </div>
                   </div>
                 ))}
               </div>

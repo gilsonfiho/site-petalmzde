@@ -4,6 +4,11 @@ Todas as mudanças relevantes do projeto **petalmzde**.
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/);
 versionamento inspirado em [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.11.1] - 2026-12-31
+### Corrigido
+- Painel admin: novo botão para escolher fotos, no lugar do campo do navegador que não abria no iPhone.
+- Painel admin no celular: os botões não cobrem mais o nome e o preço, e a tela não passa da borda.
+
 ## [0.11.0] - 2026-12-31
 ### Adicionado
 - Página própria para cada buquê, com fotos, descrição, personalização e botão de compartilhar (#21).
