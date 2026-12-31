@@ -1,8 +1,9 @@
 import { leitura } from './leitura';
+import { faixaDeIds } from './linkBuque';
+import { normalizarOpcoes } from './personalizacao';
 
 /* ───────── Helpers de formatação ───────── */
-export const formatBRL = (value) =>
-  'R$ ' + Number(value).toFixed(2).replace('.', ',');
+export { formatBRL } from './formato';
 
 export const discountPercent = (price, oldPrice) =>
   oldPrice ? Math.round((1 - price / oldPrice) * 100) : 0;
@@ -16,6 +17,9 @@ export const mapProduct = (p) => ({
   oldPrice: p.old_price != null ? Number(p.old_price) : null,
   sortOrder: p.sort_order,
   active: p.active,
+  description: p.description || '',
+  images: Array.isArray(p.images) ? p.images.filter(Boolean) : [], // fotos extras, além da capa
+  options: normalizarOpcoes(p.options),
 });
 
 export const mapItem = (i) => ({
@@ -48,6 +52,21 @@ export async function fetchProducts() {
     .order('sort_order', { ascending: true });
   if (error) throw error;
   return data.map(mapProduct);
+}
+
+/* Buquê ativo do link, ou null se ele não existir mais */
+export async function fetchProductByRef(ref) {
+  const faixa = faixaDeIds(ref);
+  if (!faixa) return null;
+  const { data, error } = await leitura
+    .from('products')
+    .select('*')
+    .eq('active', true)
+    .gte('id', faixa[0])
+    .lte('id', faixa[1])
+    .limit(1);
+  if (error) throw error;
+  return data.length ? mapProduct(data[0]) : null;
 }
 
 export async function fetchMonteItems() {

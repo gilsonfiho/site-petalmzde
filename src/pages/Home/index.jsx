@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import logo from '../../../assets/Logo.png';
 import { colors, gradients, shadows } from '../../styles/theme';
-import { fetchProducts, formatBRL, discountPercent } from '../../lib/catalog';
+import { fetchProducts } from '../../lib/catalog';
 import { useCarregar } from '../../lib/useCarregar';
 import { WA_NUMBER } from '../../lib/whatsapp';
 import ErroCatalogo from '../../components/ErroCatalogo';
+import CardBuque from '../../components/CardBuque';
 import MonteBuque from './MonteBuque';
 import LiriosAzuis from './LiriosAzuis';
 
@@ -66,8 +67,11 @@ const whyUs = [
 
 const Home = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [isMobile, setIsMobile]   = useState(window.innerWidth < 768);
-  const [activeTab, setActiveTab] = useState('monte');
+  // A aba fica no histórico para o "voltar" da página de um buquê cair na aba certa
+  const activeTab = location.state?.aba || 'monte';
+  const setActiveTab = (aba) => navigate('/', { replace: true, state: { aba } });
   const { dados: products, carregando, erro, tentarDeNovo } = useCarregar(fetchProducts);
 
   useEffect(() => {
@@ -316,7 +320,7 @@ const Home = () => {
                   width: '100%',
                 }}>
                   {products.map((product) => (
-                    <ProductCard key={product.id} product={product} waNumber={WA_NUMBER} isMobile={isMobile} />
+                    <CardBuque key={product.id} product={product} isMobile={isMobile} />
                   ))}
                 </div>
               )}
@@ -469,77 +473,6 @@ const Home = () => {
         </div>
       </footer>
     </div>
-  );
-};
-
-const ProductCard = ({ product, waNumber, isMobile }) => {
-  const { name, image, price, oldPrice } = product;
-  const msg = encodeURIComponent(`Olá! Tenho interesse no produto: ${name} 🌸`);
-  const off = discountPercent(price, oldPrice);
-  return (
-    <a
-      href={`https://wa.me/${waNumber}?text=${msg}`}
-      target="_blank"
-      rel="noopener noreferrer"
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        textDecoration: 'none',
-        transition: 'transform 0.25s',
-      }}
-      onMouseEnter={e => {
-        e.currentTarget.style.transform = 'translateY(-6px)';
-        const img = e.currentTarget.querySelector('img');
-        if (img) img.style.transform = 'scale(1.05)';
-      }}
-      onMouseLeave={e => {
-        e.currentTarget.style.transform = 'translateY(0)';
-        const img = e.currentTarget.querySelector('img');
-        if (img) img.style.transform = 'scale(1)';
-      }}
-    >
-      <div style={{ position: 'relative', width: '100%', aspectRatio: '3 / 4', overflow: 'hidden', background: colors.lavender[200] }}>
-        <img src={image} alt={name} loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', transition: 'transform 0.4s' }} />
-        {off > 0 && (
-          <span style={{
-            position: 'absolute',
-            top: '10px',
-            left: '10px',
-            background: '#2E9E4F',
-            color: 'white',
-            fontSize: isMobile ? '11px' : '12px',
-            fontWeight: 700,
-            padding: '4px 10px',
-            borderRadius: '8px',
-            boxShadow: '0 2px 8px rgba(0,0,0,0.2)',
-          }}>
-            {off}% OFF
-          </span>
-        )}
-      </div>
-      <div style={{ padding: isMobile ? '10px 4px 0' : '12px 4px 0', textAlign: 'center' }}>
-        <p style={{
-          fontSize: isMobile ? '13px' : '15px',
-          fontWeight: 600,
-          color: colors.gray[800],
-          lineHeight: 1.35,
-          margin: '0 0 6px',
-          minHeight: isMobile ? '36px' : '42px',
-        }}>
-          {name}
-        </p>
-        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: '8px', flexWrap: 'wrap' }}>
-          <span style={{ fontSize: isMobile ? '16px' : '18px', fontWeight: 800, color: colors.purple[700] }}>
-            {formatBRL(price)}
-          </span>
-          {oldPrice && (
-            <span style={{ fontSize: isMobile ? '12px' : '13px', color: colors.gray[400], textDecoration: 'line-through' }}>
-              {formatBRL(oldPrice)}
-            </span>
-          )}
-        </div>
-      </div>
-    </a>
   );
 };
 
