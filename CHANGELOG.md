@@ -12,7 +12,7 @@ versionamento inspirado em [SemVer](https://semver.org/lang/pt-BR/).
 ### Alterado
 - Os cards do catálogo abrem a página do buquê; o pedido pelo WhatsApp é feito nela, com as escolhas e o total.
 ### Banco de dados
-- Antes de publicar, rodar `supabase/pagina-do-buque.sql` (novas colunas em `products`).
+- Colunas `description`, `images` e `options` em `products` (`supabase/pagina-do-buque.sql`).
 
 ## [0.10.0] - 2026-12-31
 ### Adicionado
